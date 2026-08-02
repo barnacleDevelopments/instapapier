@@ -21,10 +21,9 @@ Manage your Instapaper account using Emacs! This project was inspired by the use
 - Local caching comming soon!
  
 ## Caveats
-Currently bookmarks need to be pulled down each time you start a new Emacs session and aren't persisted like in other packages like Elfeed. I'll be imlementing full sync functionality with SQLite eventually but I want to provide the management facilities early on so that users could start managing their bookmarks while I setup the syncing functionality.
+Currently bookmarks need to be pulled down each time you start a new Emacs session and aren't persisted similarly to other packages like Elfeed. I'll be implementing full sync functionality with SQLite but I want to provide the management facilities so that users can start managing their bookmarks while I setup the syncing functionality.
 
 ## Prerequisites
-
 - Emacs 27.1 or higher
 - An Instapaper account (see setup below)
 - Instapaper OAuth Consumer Key and Secret (see instructions below)
@@ -46,7 +45,9 @@ Currently bookmarks need to be pulled down each time you start a new Emacs sessi
 Go to [https://www.instapaper.com/](https://www.instapaper.com/)
 
 #### a. Request Full API Credentials from Instapaper
-To protect the Instapaper API, API keys cannot be included as part of this package to avoid abuse of their API that they so graciously provide for free. For you to gain access to Instapaper's Full API and take advantage of all the read-later.el functionality, you'll need to acquire your own set of key + secret from them. Eventually, I would like to setup an intermediary that can handle managing consumer credentials so that users don't require them to use this package. For the time being, if you would like to take advantage of this package's full functionality you'll need supply your own by contacting Instapaper:
+To protect the Instapaper API, authorization keys are not included as part of this package. Also, in order for this package to be independent of a intermediary server, it calls the API directly. 
+
+For you to gain access to [ Instapaper's Full API ](https://instapaper.com/developers/v1/full-api) and take advantage of all the read-later.el functionality, you'll need to acquire your own set of key + secret.
 
 Request your OAuth consumer token here: [https://www.instapaper.com/main/request_oauth_consumer_token](https://www.instapaper.com/main/request_oauth_consumer_token)
 
@@ -57,8 +58,7 @@ Hi Instapaper team,
 I'm using the read-later.el package for Emacs (https://github.com/barnacleDevelopments/read-later.el)
 and would like to request OAuth consumer credentials to access the Full API.
 
-This will allow me to use the package's expanded functionality for managing my Instapaper bookmarks
-directly from my editor.
+This will allow me to use the package's expanded functionality for managing my Instapaper bookmarks directly from my editor.
 
 Thank you for providing such a great service!
 
@@ -79,17 +79,11 @@ machine www.instapaper.com login your-email@example.com password your-password
 machine instapaper-oauth login your-consumer-key password your-consumer-secret
 ```
 
-**Note:** This file stores credentials in plain text. Make sure it has restrictive permissions:
-
-```bash
-chmod 600 ~/.authinfo
-```
-
 The first line contains your Instapaper account credentials, and the second line contains your OAuth consumer key and secret (obtained by contacting Instapaper).
 
 #### Option 2: Using ~/.authinfo.gpg (Encrypted - Recommended)
 
-For better security, and to avoid your account getting banned if your credentials are used to abuse the API, use an encrypted file:
+For better security use an encrypted file:
 
 1. Create or edit `~/.authinfo.gpg`
 2. Add the same lines as above:
@@ -152,17 +146,17 @@ Instapaper should now be able to access your password-store credentials.
 
 Run these commands in Emacs to verify your credentials work:
 
-**Test your Instapaper account credentials:**
+**Test your Instapaper account credentials (Basic API):**
 ```elisp
 M-x read-later-test-auth
 ```
 
-**Test your OAuth credentials:**
-This function gets called every time you make a request using the full-api to give you a fresh access token if needed. 
 
+**Test your Instapaper account credentials (Full API):**
 ```elisp
-M-x read-later-api-oauth-setup
+M-x read-later-test-full-auth
 ```
+
 
 You should see success messages in your minibuffer.
 
@@ -226,26 +220,14 @@ If you see "✗ Authentication failed":
 1. Verify your credentials in `~/.authinfo` or `~/.authinfo.gpg`
 2. Make sure you're using your actual Instapaper email and password
 3. Run `M-x read-later-test-auth` to test authentication
-4. Check that the machine name is exactly `www.instapaper.com`
 
 ### auth-source Not Finding Credentials
 
-Make sure auth-source is configured to look in the right places:
+Make sure the auth-source configuration is looking at the right file:
 
 ```elisp
 (setq auth-sources '("~/.authinfo.gpg" "~/.authinfo"))
 ```
-
-### GPG Encryption Issues
-
-If you have trouble with `.authinfo.gpg`:
-
-1. Ensure you have GPG installed: `gpg --version`
-2. Configure EPA (EasyPG) in Emacs:
-   ```elisp
-   (require 'epa-file)
-   (epa-file-enable)
-   ```
 
 ## API Documentation
 
