@@ -240,6 +240,7 @@
     (message "Please install the `link-hint' package to use this command.")))
 
 ;; ========================================= ELFEED ACTION FUNCTIONS =========================================
+
 ;;;###autoload
 (defun read-later-add-elfeed-entry-at-point()
   "Add the elfeed entry at point in show buffer."
@@ -254,4 +255,12 @@
 
 (provide 'read-later)
 
+;; ========================================= GPTEL FUNCTIONS =========================================
+
+;;;###autoload
+(defun read-later-gptel-summarize-bookmark-at-point ()
+  "Summarize the bookmark at point using GPTEL."
+  (interactive)
+  (let ((bookmark-id (tabulated-list-get-id)))
+    (read-later--gptel-summarize-bookmark bookmark-id)))
 ;;; read-later.el ends here
