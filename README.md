@@ -14,7 +14,7 @@ Manage your Instapaper account using Emacs! This project was inspired by the use
   - Filter bookmarks by tag
   - Filter bookmarks by folder
   - Interactively add link using link-hint
-  - View bookmark rendered HTML in a buffer
+  - View bookmark rendered HTML in a buffer (BETA)
   - More comming soon!
 - Local caching comming soon!
  
