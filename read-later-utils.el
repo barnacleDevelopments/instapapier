@@ -33,13 +33,20 @@
   (with-current-buffer "*Read-Later Bookmarks*"
     (funcall callback (current-buffer))))
 
+(defun read-later--reasoning-p (key)
+  "Return non-nil if KEY represents reasoning or thinking content."
+  (and (symbolp key)
+       (or (memq key '(reasoning :reasoning thinking :thinking reasoning_content :reasoning_content))
+           (string-match-p "reasoning\\|thinking" (symbol-name key)))))
+
 (defun read-later--stream-to-buffer (prompt)
   "Send PROMPT to gptel and stream the result into a new buffer."
   (interactive "sPrompt: ")
   (let* ((buffer-name "*Read Later Bookmark Summary*")
          (out-buf (get-buffer-create buffer-name)))
     (with-current-buffer out-buf
-      (erase-buffer)
+      (let ((inhibit-read-only t))
+        (erase-buffer))
       (special-mode))
     (display-buffer out-buf)
     (gptel-request prompt
@@ -55,10 +62,30 @@
                 (let ((inhibit-read-only t))
                   (goto-char (point-max))
                   (insert response)))))
-           ((eq response t)
-            (message "Response finished in %s" (buffer-name buf)))
+           ((consp response)
+            (unless (read-later--reasoning-p (car response))
+              (when (buffer-live-p buf)
+                (let ((text (cond ((stringp (cdr response)) (cdr response))
+                                  ((stringp (car response)) (car response)))))
+                  (when text
+                    (with-current-buffer buf
+                      (let ((inhibit-read-only t))
+                        (goto-char (point-max))
+                        (insert text))))))))
+           ((plist-get info :error)
+            (message "gptel-request failed: %s"
+                     (or (plist-get info :error) (plist-get info :status))))
+           ((memq response '(abort :abort))
+            (message "gptel-request aborted"))
+           ((or (eq response t) (null response))
+            (when (buffer-live-p buf)
+              (message "Response finished in %s" (buffer-name buf))))
            (t
-            (message "gptel-request failed: %s" (plist-get info :status)))))))))
+            (let ((status (plist-get info :status)))
+              (if (and (stringp status) (string-match-p "200" status))
+                  (when (buffer-live-p buf)
+                    (message "Response finished in %s" (buffer-name buf)))
+                (message "gptel-request failed: %s" status))))))))))
 
 (defun read-later--html-to-text (html)
   "Convert an HTML string to plain text."
