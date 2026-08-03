@@ -194,6 +194,11 @@ Returns a plist with :success, :status-code, :message, and :body keys."
           (let ((http-status (string-to-number (match-string 1)))
                 (body (progn
                         (re-search-forward "\n\n" nil t)
+                        ;; Decode the body as UTF-8 before extracting it as a string.
+                        ;; url-retrieve buffers hold raw undecoded bytes, so without
+                        ;; this, any non-ASCII byte gets read 1:1 as a "raw byte"
+                        ;; character instead of the real UTF-8 codepoint.
+                        (decode-coding-region (point) (point-max) 'utf-8)
                         (buffer-substring-no-properties (point) (point-max)))))
             (list :success (or (= http-status 200) (= http-status 201))
                   :status-code http-status

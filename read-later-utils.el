@@ -33,5 +33,39 @@
   (with-current-buffer "*Read-Later Bookmarks*"
     (funcall callback (current-buffer))))
 
+(defun read-later--stream-to-buffer (prompt)
+  "Send PROMPT to gptel and stream the result into a new buffer."
+  (interactive "sPrompt: ")
+  (let* ((buffer-name "*Read Later Bookmark Summary*")
+         (out-buf (get-buffer-create buffer-name)))
+    (with-current-buffer out-buf
+      (erase-buffer)
+      (special-mode))
+    (display-buffer out-buf)
+    (gptel-request prompt
+      :stream t
+      :context out-buf
+      :callback
+      (lambda (response info)
+        (let ((buf (plist-get info :context)))
+          (cond
+           ((stringp response)
+            (when (buffer-live-p buf)
+              (with-current-buffer buf
+                (let ((inhibit-read-only t))
+                  (goto-char (point-max))
+                  (insert response)))))
+           ((eq response t)
+            (message "Response finished in %s" (buffer-name buf)))
+           (t
+            (message "gptel-request failed: %s" (plist-get info :status)))))))))
+
+(defun read-later--html-to-text (html)
+  "Convert an HTML string to plain text."
+  (with-temp-buffer
+    (insert html)
+    (let ((dom (libxml-parse-html-region (point-min) (point-max))))
+      (string-trim (dom-texts dom " ")))))
+
 (provide 'read-later-utils)
 ;;; read-later-utils.el ends here

@@ -141,6 +141,23 @@
       (setq read-later--bookmarks-data (cons bookmark read-later--bookmarks-data))
       (read-later--display-bookmarks read-later--bookmarks-data))))
 
+(defun read-later--gptel-summarize-bookmark (id)
+  "Summarize bookmark with ID content using GPT-EL.
+Create a new buffer with the summary beside the original content."
+  (read-later-check-bookmarks-buffer
+   (lambda (buffer)
+     (message "BOOKMARK ID: %s" id)
+     (let ((params `(("bookmark_id" . ,(number-to-string id)))))
+       (message "BOOKMARK PARAMS: %s" params)
+       (read-later-api-full-request 'bookmarks-text
+                                    :params params
+                                    :type "html"
+                                    :callback (lambda (text)
+                                                (let* ((raw-text (read-later--html-to-text text)))
+                                                  (with-current-buffer buffer
+                                                    (let ((prompt "Summarize the following article:\n\n"))
+                                                      (read-later--stream-to-buffer (concat prompt raw-text)))))))))))
+
 (provide 'read-later-bookmarks)
 
 ;;; read-later-bookmarks.el ends here
